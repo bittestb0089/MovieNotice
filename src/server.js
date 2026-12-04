@@ -100,20 +100,122 @@ export async function saveWatches(watches) {
   return clean;
 }
 
-export function notifyConfigFromEnv() {
+// ---------- 알림 채널 ----------
+// 웹에서 저장한 값(Redis)이 있으면 그 값을, 없으면 Vercel 환경변수를 사용.
+// 웹에서 빈 값으로 저장하면 환경변수가 있어도 "꺼짐"으로 취급.
+const CHANNELS_KEY = `${PREFIX}config:channels`;
+const FIELDS = {
+  ntfyTopic: 'NTFY_TOPIC',
+  ntfyServer: 'NTFY_SERVER',
+  telegramBotToken: 'TELEGRAM_BOT_TOKEN',
+  telegramChatId: 'TELEGRAM_CHAT_ID',
+  discordWebhook: 'DISCORD_WEBHOOK_URL',
+};
+
+const VALIDATORS = {
+  ntfyTopic: [/^[A-Za-z0-9_-]{1,64}$/, 'ntfy 토픽은 영문/숫자/-/_ 만 사용할 수 있어요 (최대 64자).'],
+  ntfyServer: [/^https:\/\/[^\s/]+(\/[^\s]*)?$/, 'ntfy 서버 주소는 https:// 로 시작해야 해요.'],
+  telegramBotToken: [/^\d{5,}:[A-Za-z0-9_-]{20,}$/, '텔레그램 봇 토큰 형식이 아니에요. (예: 123456789:AA...)'],
+  telegramChatId: [/^(-?\d{3,}|@[A-Za-z0-9_]{4,})$/, '텔레그램 Chat ID는 숫자(또는 @채널이름)예요.'],
+  discordWebhook: [
+    /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/,
+    '디스코드 웹후크 주소 형식이 아니에요. (https://discord.com/api/webhooks/...)',
+  ],
+};
+
+async function loadSavedChannels() {
+  const raw = await redis()('GET', CHANNELS_KEY);
+  return raw ? JSON.parse(raw) : {};
+}
+
+/** 필드별 최종 값과 출처('web' | 'env' | null) */
+async function resolveChannels() {
+  const saved = await loadSavedChannels();
+  const values = {};
+  const sources = {};
+  for (const [field, env] of Object.entries(FIELDS)) {
+    if (saved[field] !== undefined) {
+      values[field] = saved[field];
+      sources[field] = saved[field] ? 'web' : null;
+    } else {
+      values[field] = process.env[env] || '';
+      sources[field] = values[field] ? 'env' : null;
+    }
+  }
+  return { values, sources };
+}
+
+const toNotifyConfig = (v) => ({
+  desktop: false, // 서버에는 화면이 없음
+  ntfy: { topic: v.ntfyTopic, server: v.ntfyServer },
+  telegram: { botToken: v.telegramBotToken, chatId: v.telegramChatId },
+  discordWebhook: v.discordWebhook,
+});
+
+const statusOf = (v) => ({
+  ntfy: Boolean(v.ntfyTopic),
+  telegram: Boolean(v.telegramBotToken && v.telegramChatId),
+  discord: Boolean(v.discordWebhook),
+});
+
+/** only: 'ntfy' | 'telegram' | 'discord' 이면 해당 채널만 */
+export async function loadNotifyConfig(only) {
+  const cfg = toNotifyConfig((await resolveChannels()).values);
+  if (only === 'ntfy') return { desktop: false, ntfy: cfg.ntfy };
+  if (only === 'telegram') return { desktop: false, telegram: cfg.telegram };
+  if (only === 'discord') return { desktop: false, discordWebhook: cfg.discordWebhook };
+  return cfg;
+}
+
+export async function channelStatus() {
+  return statusOf((await resolveChannels()).values);
+}
+
+const mask = (s) => (s ? `••••••${s.slice(-4)}` : '');
+
+/** 화면 표시용 (비밀 값은 가림) */
+export async function channelsForDisplay() {
+  const { values, sources } = await resolveChannels();
   return {
-    desktop: false, // 서버에는 화면이 없음
-    ntfy: { topic: process.env.NTFY_TOPIC, server: process.env.NTFY_SERVER },
-    telegram: { botToken: process.env.TELEGRAM_BOT_TOKEN, chatId: process.env.TELEGRAM_CHAT_ID },
-    discordWebhook: process.env.DISCORD_WEBHOOK_URL,
+    status: statusOf(values),
+    sources,
+    ntfy: { topic: values.ntfyTopic, server: values.ntfyServer },
+    telegram: { botTokenMasked: mask(values.telegramBotToken), chatId: values.telegramChatId },
+    discord: { webhookMasked: mask(values.discordWebhook) },
   };
 }
 
-export function channelStatus() {
-  const n = notifyConfigFromEnv();
-  return {
-    ntfy: Boolean(n.ntfy.topic),
-    telegram: Boolean(n.telegram.botToken && n.telegram.chatId),
-    discord: Boolean(n.discordWebhook),
-  };
+/**
+ * 부분 저장. 각 필드: undefined/null = 기존 값 유지, '' = 끄기, 문자열 = 새 값
+ */
+export async function saveChannels(input = {}) {
+  const saved = await loadSavedChannels();
+  for (const field of Object.keys(FIELDS)) {
+    let v = input[field];
+    if (v === undefined || v === null) continue;
+    v = String(v).trim();
+    if (v) {
+      const [re, msg] = VALIDATORS[field];
+      if (!re.test(v)) throw httpError(400, msg);
+    }
+    saved[field] = v;
+  }
+  await redis()('SET', CHANNELS_KEY, JSON.stringify(saved));
+  return channelsForDisplay();
+}
+
+/** 텔레그램 봇이 받은 최근 메시지에서 chat id 찾기 (봇에게 먼저 아무 메시지나 보내야 함) */
+export async function findTelegramChats(botToken) {
+  const token = botToken?.trim() || (await resolveChannels()).values.telegramBotToken;
+  if (!token) throw httpError(400, '봇 토큰을 먼저 입력하세요.');
+  if (!VALIDATORS.telegramBotToken[0].test(token)) throw httpError(400, VALIDATORS.telegramBotToken[1]);
+  const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates`);
+  const json = await res.json();
+  if (!json.ok) throw httpError(400, `텔레그램 오류: ${json.description ?? res.status}`);
+  const chats = new Map();
+  for (const u of json.result ?? []) {
+    const c = (u.message ?? u.channel_post ?? u.my_chat_member)?.chat;
+    if (c) chats.set(c.id, { id: String(c.id), type: c.type, name: c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username });
+  }
+  return [...chats.values()];
 }

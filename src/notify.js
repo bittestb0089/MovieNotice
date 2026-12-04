@@ -71,8 +71,11 @@ async function discord(webhookUrl, title, body) {
   if (!res.ok) throw new Error(`Discord HTTP ${res.status}`);
 }
 
-/** 설정된 모든 채널로 발송. 한 채널이 실패해도 나머지는 보냄 */
-export async function notifyAll(notifyCfg = {}, title, body, url) {
+/**
+ * 설정된 모든 채널로 발송. 한 채널이 실패해도 나머지는 보냄.
+ * 반환: 성공한 채널 수 (errors 배열을 넘기면 실패 내역을 채워 줌)
+ */
+export async function notifyAll(notifyCfg = {}, title, body, url, errors = []) {
   const jobs = [];
   if (notifyCfg.desktop !== false) jobs.push(['desktop', () => desktop(title, body)]);
   if (notifyCfg.ntfy?.topic) jobs.push(['ntfy', () => ntfy(notifyCfg.ntfy, title, body, url)]);
@@ -87,6 +90,7 @@ export async function notifyAll(notifyCfg = {}, title, body, url) {
       ok++;
     } catch (e) {
       log(`⚠️ 알림 실패 (${name}): ${e.message}`);
+      errors.push({ channel: name, error: e.message });
     }
   }
   return ok;

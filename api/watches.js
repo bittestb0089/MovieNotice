@@ -4,8 +4,8 @@ import { channelStatus, httpError, loadWatches, recentLog, saveWatches, withAuth
 
 export default withAuth(async (req, res) => {
   if (req.method === 'GET') {
-    const [watches, log] = await Promise.all([loadWatches(), recentLog()]);
-    return res.status(200).json({ watches, channels: channelStatus(), log });
+    const [watches, log, channels] = await Promise.all([loadWatches(), recentLog(), channelStatus()]);
+    return res.status(200).json({ watches, channels, log });
   }
   if (req.method === 'PUT') {
     const watches = await saveWatches(req.body?.watches);

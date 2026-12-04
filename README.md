@@ -68,20 +68,13 @@ GitHub `main`에 push하면 Vercel이 자동으로 배포합니다. 서버에서
 
 1. **감시할 영화**는 배포된 사이트(`https://<내프로젝트>.vercel.app`)에 `CRON_SECRET`으로 로그인해서 추가·수정·삭제하세요. 설정은 Redis에 저장되므로 다시 배포할 필요가 없습니다. 사이트에서 한 번도 저장하지 않았다면 [watches.json](watches.json)을 기본값으로 씁니다.
 2. **Redis 연결**: Vercel 프로젝트 → Storage → **Upstash Redis** 생성 후 이 프로젝트에 연결하세요. 이미 보낸 알림을 기록해 중복 알림을 막습니다. 환경변수는 자동으로 들어갑니다.
-3. **환경변수** (Settings → Environment Variables):
-
-   | 이름 | 값 |
-   |---|---|
-   | `CRON_SECRET` | 아무 긴 랜덤 문자열 (필수) |
-   | `NTFY_TOPIC` | ntfy 토픽 (또는 아래 중 하나) |
-   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 텔레그램 |
-   | `DISCORD_WEBHOOK_URL` | 디스코드 웹후크 |
-
-   환경변수를 바꾼 뒤에는 **Redeploy** 해야 반영됩니다.
-4. **실행 주기**: Vercel **Hobby(무료) 플랜의 Cron은 하루 1번만** 실행됩니다 (`vercel.json`은 매일 09:00 KST로 설정). 5분마다 확인하려면 둘 중 하나를 고르세요.
+3. **환경변수** (Settings → Environment Variables): `CRON_SECRET`에 아무 긴 랜덤 문자열을 넣으세요 (필수). 바꾼 뒤에는 **Redeploy** 해야 반영됩니다.
+4. **알림 채널**: 사이트의 **⚙️ 알림 채널**에서 ntfy, 텔레그램, 디스코드를 등록하고 테스트해 보세요. 텔레그램 Chat ID는 **🔍 자동 찾기**로 채울 수 있습니다.
+   - 환경변수(`NTFY_TOPIC`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL`)로도 넣을 수 있습니다. 웹에서 저장한 값이 있으면 그 값이 우선합니다.
+5. **실행 주기**: Vercel **Hobby(무료) 플랜의 Cron은 하루 1번만** 실행됩니다 (`vercel.json`은 매일 09:00 KST로 설정). 5분마다 확인하려면 둘 중 하나를 고르세요.
    - 무료: [cron-job.org](https://cron-job.org)에서 5분 간격 작업을 만들고 URL `https://<내프로젝트>.vercel.app/api/check`, 헤더 `Authorization: Bearer <CRON_SECRET>`을 넣으세요.
    - Pro 플랜: `vercel.json`의 `schedule`을 `*/5 * * * *`로 바꾸세요.
-5. 확인: `curl -H "Authorization: Bearer <CRON_SECRET>" https://<내프로젝트>.vercel.app/api/check` → `{"notified":[],"errors":[]}`가 나오면 정상입니다. `errors`에 CGV 차단 메시지가 보이면 Vercel 서버 IP가 막힌 것입니다.
+6. 확인: `curl -H "Authorization: Bearer <CRON_SECRET>" https://<내프로젝트>.vercel.app/api/check` → `{"notified":[],"errors":[]}`가 나오면 정상입니다. `errors`에 CGV 차단 메시지가 보이면 Vercel 서버 IP가 막힌 것입니다.
 
 함수는 서울 리전(`icn1`)에서 실행되도록 설정되어 있습니다.
 

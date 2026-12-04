@@ -53,7 +53,7 @@
   .btn {
     border: 1px solid var(--line); background: var(--card); padding: 9px 14px; border-radius: 10px;
     cursor: pointer; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
-    transition: .15s ease;
+    transition: .15s ease; white-space: nowrap; flex-shrink: 0;
   }
   .btn:hover { background: var(--card2); border-color: #3a4150; }
   .btn:disabled { opacity: .5; cursor: default; }
@@ -193,6 +193,52 @@
   .spin { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .3); border-top-color: #fff; border-radius: 50%; animation: rot .7s linear infinite; }
   @keyframes rot { to { transform: rotate(360deg); } }
   [hidden] { display: none !important; }
+
+  /* 채널 배지를 버튼으로 */
+  .channels { cursor: pointer; padding: 4px; border-radius: 12px; border: 1px solid transparent; background: transparent; }
+  .channels:hover { border-color: var(--line); background: var(--card); }
+
+  .banner {
+    display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-bottom: 18px; border-radius: 14px;
+    background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .3); color: #fde68a; font-size: 14px;
+  }
+  .banner .btn { margin-left: auto; flex-shrink: 0; }
+
+  /* modal */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 40; background: rgba(5, 6, 9, .72); backdrop-filter: blur(6px);
+    display: grid; place-items: start center; padding: 40px 16px; overflow: auto; animation: fade .15s ease;
+  }
+  @keyframes fade { from { opacity: 0; } }
+  .modal {
+    width: 100%; max-width: 640px; background: var(--bg2); border: 1px solid var(--line); border-radius: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6); animation: up .2s ease;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 22px 24px 6px; }
+  .modal-head h2 { margin: 0; font-size: 19px; }
+  .modal-body { padding: 8px 24px 24px; }
+  .modal-body > .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+
+  .chan { border: 1px solid var(--line); border-radius: 16px; background: var(--card); margin-bottom: 12px; overflow: hidden; }
+  .chan-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; cursor: pointer; user-select: none; }
+  .chan-head:hover { background: rgba(255, 255, 255, .02); }
+  .chan-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; flex-shrink: 0; }
+  .chan-title { font-weight: 700; font-size: 15px; }
+  .chan-desc { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .pill { margin-left: auto; font-size: 12px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--line); color: var(--muted); }
+  .pill.on { color: var(--ok); border-color: rgba(52, 211, 153, .35); background: rgba(52, 211, 153, .08); }
+  .chev { color: var(--muted); transition: transform .2s; }
+  .chan.open .chev { transform: rotate(180deg); }
+  .chan-body { display: none; padding: 4px 18px 18px; border-top: 1px solid var(--line); }
+  .chan.open .chan-body { display: block; }
+  .steps { margin: 14px 0 16px; padding: 12px 14px 12px 32px; background: var(--bg); border-radius: 12px; color: #b9c0cc; font-size: 13px; line-height: 1.7; }
+  .steps a { color: #9db4ff; }
+  .steps code { background: var(--card2); padding: 1px 6px; border-radius: 5px; font-size: 12px; }
+  .chan-body .field { margin-bottom: 14px; }
+  .chan-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chan-actions .danger { margin-left: auto; color: #ff8a98; }
+  .src { font-size: 12px; color: var(--muted); margin: -4px 0 12px; }
+  .chat-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -219,8 +265,9 @@
       </div>
     </div>
     <div class="actions">
-      <div class="channels" id="channels"></div>
-      <button class="btn" id="testBtn" title="설정된 채널로 테스트 알림 보내기">🔔 테스트 알림</button>
+      <button class="channels" id="channels" title="알림 채널 설정"></button>
+      <button class="btn" id="channelBtn">⚙️ 알림 채널</button>
+      <button class="btn" id="testBtn" title="설정된 모든 채널로 테스트 알림 보내기">🔔 테스트</button>
       <button class="btn" id="checkBtn" title="지금 바로 예매 오픈 여부 확인">⚡ 지금 확인</button>
       <button class="btn ghost" id="logoutBtn">로그아웃</button>
     </div>
@@ -275,6 +322,10 @@
 
     <!-- 목록 -->
     <section>
+      <div class="banner" id="noChannelBanner" hidden>
+        <span>🔕 아직 알림 채널이 없어요. 예매가 열려도 알림을 받을 수 없어요.</span>
+        <button class="btn sm primary" type="button" data-open-channels>채널 등록하기</button>
+      </div>
       <div class="list-head">
         <h2>내 알림</h2>
         <span class="count" id="count"></span>
@@ -289,6 +340,111 @@
         <div id="logList"></div>
       </div>
     </section>
+  </div>
+</div>
+
+<!-- 알림 채널 설정 -->
+<div class="modal-bg" id="channelModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="chTitle">
+    <div class="modal-head">
+      <h2 id="chTitle">🔔 알림 채널</h2>
+      <button class="icon-btn" id="closeModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="sub">예매가 열리면 여기 등록한 곳으로 알림이 가요. 하나만 등록해도 되고, 여러 개를 함께 써도 돼요.</p>
+
+      <!-- ntfy -->
+      <div class="chan" data-chan="ntfy">
+        <div class="chan-head">
+          <div class="chan-icon" style="background:rgba(52,211,153,.12)">📱</div>
+          <div><div class="chan-title">ntfy 휴대폰 푸시</div><div class="chan-desc">가입 없이 앱만 깔면 끝 · 가장 간단해요</div></div>
+          <span class="pill" data-pill></span><span class="chev">▾</span>
+        </div>
+        <div class="chan-body">
+          <ol class="steps">
+            <li>휴대폰에 <b>ntfy</b> 앱 설치 (<a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android</a> · <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">iPhone</a>)</li>
+            <li>아래에서 <b>토픽 이름</b>을 정하고 저장 (🎲 버튼으로 자동 생성 추천)</li>
+            <li>앱에서 <b>＋ → Subscribe to topic</b> → 같은 토픽 이름 입력</li>
+          </ol>
+          <div class="src" data-src></div>
+          <div class="field">
+            <div class="label">토픽 이름</div>
+            <div class="row">
+              <input class="input" id="ntfyTopic" placeholder="예: movie-x8k2p9q4w1" maxlength="64">
+              <button class="btn" type="button" id="ntfyRandom" title="추측하기 어려운 이름 만들기">🎲</button>
+            </div>
+            <div class="hint">토픽 이름을 아는 사람은 누구나 구독할 수 있어요. 추측하기 어려운 이름을 쓰세요.</div>
+          </div>
+          <div class="chan-actions">
+            <button class="btn primary sm" type="button" data-save>저장</button>
+            <button class="btn sm" type="button" data-test>테스트 보내기</button>
+            <button class="btn sm ghost danger" type="button" data-clear>연결 해제</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Telegram -->
+      <div class="chan" data-chan="telegram">
+        <div class="chan-head">
+          <div class="chan-icon" style="background:rgba(56,152,236,.14)">✈️</div>
+          <div><div class="chan-title">텔레그램</div><div class="chan-desc">내 봇이 1:1 메시지로 알려줘요</div></div>
+          <span class="pill" data-pill></span><span class="chev">▾</span>
+        </div>
+        <div class="chan-body">
+          <ol class="steps">
+            <li>텔레그램에서 <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> 검색 → <code>/newbot</code> → 이름 정하기 → <b>토큰</b> 복사</li>
+            <li>만든 봇을 검색해서 <b>시작(Start)</b>을 누르고 아무 메시지나 한 번 보내기</li>
+            <li>아래에 토큰 입력 → <b>🔍 자동 찾기</b>로 Chat ID 채우기 → 저장</li>
+          </ol>
+          <div class="src" data-src></div>
+          <div class="field">
+            <div class="label">봇 토큰</div>
+            <input class="input" id="tgToken" type="password" placeholder="123456789:AAH..." autocomplete="off">
+            <div class="hint" id="tgTokenHint"></div>
+          </div>
+          <div class="field">
+            <div class="label">Chat ID</div>
+            <div class="row">
+              <input class="input" id="tgChatId" placeholder="예: 123456789">
+              <button class="btn" type="button" id="tgFind">🔍 자동 찾기</button>
+            </div>
+            <div class="chat-list" id="tgChats"></div>
+          </div>
+          <div class="chan-actions">
+            <button class="btn primary sm" type="button" data-save>저장</button>
+            <button class="btn sm" type="button" data-test>테스트 보내기</button>
+            <button class="btn sm ghost danger" type="button" data-clear>연결 해제</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Discord -->
+      <div class="chan" data-chan="discord">
+        <div class="chan-head">
+          <div class="chan-icon" style="background:rgba(114,137,218,.16)">💬</div>
+          <div><div class="chan-title">디스코드</div><div class="chan-desc">내 서버 채널로 메시지를 보내요</div></div>
+          <span class="pill" data-pill></span><span class="chev">▾</span>
+        </div>
+        <div class="chan-body">
+          <ol class="steps">
+            <li>알림 받을 디스코드 채널의 <b>⚙️ 채널 편집 → 연동 → 웹후크</b></li>
+            <li><b>새 웹후크</b> → <b>웹후크 URL 복사</b></li>
+            <li>아래에 붙여넣고 저장</li>
+          </ol>
+          <div class="src" data-src></div>
+          <div class="field">
+            <div class="label">웹후크 URL</div>
+            <input class="input" id="dcWebhook" type="password" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
+            <div class="hint" id="dcHint"></div>
+          </div>
+          <div class="chan-actions">
+            <button class="btn primary sm" type="button" data-save>저장</button>
+            <button class="btn sm" type="button" data-test>테스트 보내기</button>
+            <button class="btn sm ghost danger" type="button" data-clear>연결 해제</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -393,9 +549,9 @@ async function persist(watches, okMsg) {
 function renderChannels(ch) {
   const names = { ntfy: 'ntfy', telegram: '텔레그램', discord: '디스코드' };
   $('#channels').innerHTML = Object.entries(names)
-    .map(([k, n]) => `<span class="ch ${ch[k] ? 'on' : ''}" title="${ch[k] ? '연결됨' : '환경변수 미설정'}">${ch[k] ? '●' : '○'} ${n}</span>`)
+    .map(([k, n]) => `<span class="ch ${ch[k] ? 'on' : ''}">${ch[k] ? '●' : '○'} ${n}</span>`)
     .join('');
-  if (!Object.values(ch).some(Boolean)) toast('알림 채널이 없어요. Vercel 환경변수에 NTFY_TOPIC 등을 설정하세요.', 'bad');
+  $('#noChannelBanner').hidden = Object.values(ch).some(Boolean);
 }
 
 function hitsFor(w) {
@@ -600,8 +756,129 @@ async function withSpinner(btn, label, fn) {
 }
 
 $('#testBtn').onclick = () => withSpinner($('#testBtn'), '보내는 중', async () => {
-  const r = await api('/api/test-notify', { method: 'POST' });
+  const r = await api('/api/channels', { method: 'POST', body: JSON.stringify({ action: 'test' }) });
   toast(`테스트 알림을 ${r.sent}개 채널로 보냈어요 🔔`, 'ok');
+  if (r.errors?.length) toast('일부 실패:\n' + r.errors.map((e) => `· ${e.channel}: ${e.error}`).join('\n'), 'bad');
+});
+
+// ---------- 알림 채널 설정 ----------
+const chanEl = (name) => document.querySelector(`.chan[data-chan="${name}"]`);
+const SRC_TEXT = { env: 'Vercel 환경변수 값을 쓰고 있어요. 여기서 저장하면 이 값이 우선 적용돼요.', web: '' };
+
+function renderChannelForm(c) {
+  for (const name of ['ntfy', 'telegram', 'discord']) {
+    const el = chanEl(name);
+    const on = c.status[name];
+    const pill = el.querySelector('[data-pill]');
+    pill.className = `pill ${on ? 'on' : ''}`;
+    pill.textContent = on ? '● 연결됨' : '미설정';
+    el.querySelector('[data-clear]').hidden = !on && !(name === 'telegram' && c.telegram.botTokenMasked);
+  }
+  const s = c.sources;
+  chanEl('ntfy').querySelector('[data-src]').textContent = SRC_TEXT[s.ntfyTopic] ?? '';
+  chanEl('telegram').querySelector('[data-src]').textContent = SRC_TEXT[s.telegramBotToken] ?? '';
+  chanEl('discord').querySelector('[data-src]').textContent = SRC_TEXT[s.discordWebhook] ?? '';
+
+  $('#ntfyTopic').value = c.ntfy.topic || '';
+  $('#tgToken').value = '';
+  $('#tgToken').placeholder = c.telegram.botTokenMasked ? `저장됨 ${c.telegram.botTokenMasked}` : '123456789:AAH...';
+  $('#tgTokenHint').textContent = c.telegram.botTokenMasked ? '바꿀 때만 새로 입력하세요. 비워 두면 저장된 토큰을 그대로 써요.' : '';
+  $('#tgChatId').value = c.telegram.chatId || '';
+  $('#tgChats').innerHTML = '';
+  $('#dcWebhook').value = '';
+  $('#dcWebhook').placeholder = c.discord.webhookMasked ? `저장됨 ${c.discord.webhookMasked}` : 'https://discord.com/api/webhooks/...';
+  $('#dcHint').textContent = c.discord.webhookMasked ? '바꿀 때만 새로 입력하세요. 비워 두면 저장된 주소를 그대로 써요.' : '';
+}
+
+async function openChannels() {
+  $('#channelModal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  try {
+    const c = await api('/api/channels');
+    renderChannelForm(c);
+    // 연결 안 된 첫 채널을 펼쳐 둠 (모두 연결돼 있으면 접어 둠)
+    document.querySelectorAll('.chan').forEach((el) => el.classList.remove('open'));
+    if (!Object.values(c.status).some(Boolean)) chanEl('ntfy').classList.add('open');
+  } catch (err) { toast(err.message, 'bad'); }
+}
+function closeChannels() {
+  $('#channelModal').hidden = true;
+  document.body.style.overflow = '';
+  loadWatches().catch(() => {});
+}
+
+$('#channelBtn').onclick = openChannels;
+$('#channels').onclick = openChannels;
+document.addEventListener('click', (e) => { if (e.target.closest('[data-open-channels]')) openChannels(); });
+$('#closeModal').onclick = closeChannels;
+$('#channelModal').addEventListener('mousedown', (e) => { if (e.target.id === 'channelModal') closeChannels(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#channelModal').hidden) closeChannels(); });
+document.querySelectorAll('.chan-head').forEach((h) => (h.onclick = () => h.parentElement.classList.toggle('open')));
+
+$('#ntfyRandom').onclick = () => {
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+  $('#ntfyTopic').value = `movie-${rand}`;
+};
+
+// 채널별 저장 값 만들기 (비밀 값은 비워 두면 null = 기존 값 유지)
+const payloadOf = {
+  ntfy: () => ({ ntfyTopic: $('#ntfyTopic').value.trim() }),
+  telegram: () => ({ telegramBotToken: $('#tgToken').value.trim() || null, telegramChatId: $('#tgChatId').value.trim() }),
+  discord: () => ({ discordWebhook: $('#dcWebhook').value.trim() || null }),
+};
+const clearPayload = {
+  ntfy: { ntfyTopic: '' },
+  telegram: { telegramBotToken: '', telegramChatId: '' },
+  discord: { discordWebhook: '' },
+};
+const LABEL = { ntfy: 'ntfy', telegram: '텔레그램', discord: '디스코드' };
+
+for (const name of ['ntfy', 'telegram', 'discord']) {
+  const el = chanEl(name);
+  el.querySelector('[data-save]').onclick = (e) => withSpinner(e.currentTarget, '저장 중', async () => {
+    const body = payloadOf[name]();
+    if (name === 'ntfy' && !body.ntfyTopic) throw new Error('토픽 이름을 입력하세요.');
+    if (name === 'telegram' && !body.telegramChatId) throw new Error('Chat ID를 입력하세요. (🔍 자동 찾기)');
+    const c = await api('/api/channels', { method: 'PUT', body: JSON.stringify(body) });
+    renderChannelForm(c);
+    toast(c.status[name] ? `${LABEL[name]} 연결됨 ✓ "테스트 보내기"로 확인해 보세요` : `${LABEL[name]} 저장됨 — 남은 항목을 채워 주세요`, 'ok');
+  });
+  el.querySelector('[data-test]').onclick = (e) => withSpinner(e.currentTarget, '보내는 중', async () => {
+    await api('/api/channels', { method: 'POST', body: JSON.stringify({ action: 'test', channel: name }) });
+    toast(`${LABEL[name]}로 테스트 알림을 보냈어요 🔔`, 'ok');
+  });
+  el.querySelector('[data-clear]').onclick = async () => {
+    if (!confirm(`${LABEL[name]} 연결을 해제할까요?`)) return;
+    try {
+      const c = await api('/api/channels', { method: 'PUT', body: JSON.stringify(clearPayload[name]) });
+      renderChannelForm(c);
+      toast(`${LABEL[name]} 연결을 해제했어요`);
+    } catch (err) { toast(err.message, 'bad'); }
+  };
+}
+
+$('#tgFind').onclick = (e) => withSpinner(e.currentTarget, '찾는 중', async () => {
+  const { chats } = await api('/api/channels', {
+    method: 'POST',
+    body: JSON.stringify({ action: 'telegram-chat-id', botToken: $('#tgToken').value.trim() || undefined }),
+  });
+  const box = $('#tgChats');
+  box.innerHTML = '';
+  if (!chats.length) throw new Error('봇이 받은 메시지가 없어요. 텔레그램에서 봇에게 아무 메시지나 보낸 뒤 다시 눌러 주세요.');
+  if (chats.length === 1) {
+    $('#tgChatId').value = chats[0].id;
+    toast(`Chat ID를 찾았어요: ${chats[0].name || chats[0].id}`, 'ok');
+    return;
+  }
+  for (const c of chats) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn sm';
+    b.textContent = `${c.name || c.id} (${c.type === 'private' ? '개인' : c.type})`;
+    b.onclick = () => { $('#tgChatId').value = c.id; box.innerHTML = ''; };
+    box.append(b);
+  }
+  toast('대화방이 여러 개예요. 알림 받을 곳을 고르세요.');
 });
 
 $('#checkBtn').onclick = () => withSpinner($('#checkBtn'), '확인 중', async () => {
