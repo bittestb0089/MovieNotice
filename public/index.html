@@ -1,7 +1,623 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head><meta charset="utf-8"><title>MovieNotice</title></head>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MovieNotice · 예매 오픈 알리미</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #0b0c10;
+    --bg2: #12141a;
+    --card: #171a21;
+    --card2: #1d2129;
+    --line: #2a2f3a;
+    --text: #eef0f4;
+    --muted: #8b93a3;
+    --accent: #ff3d57;
+    --accent2: #ff7a45;
+    --cgv: #ff4d5e;
+    --lotte: #ff9a3c;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    background:
+      radial-gradient(1200px 500px at 10% -10%, rgba(255, 61, 87, .16), transparent 60%),
+      radial-gradient(900px 400px at 100% 0%, rgba(255, 122, 69, .10), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* header */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 24px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    box-shadow: 0 8px 30px rgba(255, 61, 87, .35);
+  }
+  .brand h1 { font-size: 22px; margin: 0; letter-spacing: -.02em; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .btn {
+    border: 1px solid var(--line); background: var(--card); padding: 9px 14px; border-radius: 10px;
+    cursor: pointer; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+    transition: .15s ease;
+  }
+  .btn:hover { background: var(--card2); border-color: #3a4150; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: 0; color: #fff; box-shadow: 0 6px 20px rgba(255, 61, 87, .3); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: transparent; }
+  .btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+  .icon-btn { border: 0; background: transparent; cursor: pointer; color: var(--muted); padding: 6px; border-radius: 8px; font-size: 15px; }
+  .icon-btn:hover { background: var(--card2); color: var(--text); }
+
+  .channels { display: flex; gap: 6px; margin-right: 6px; }
+  .ch { font-size: 12px; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .ch.on { color: var(--ok); border-color: rgba(52, 211, 153, .35); background: rgba(52, 211, 153, .08); }
+
+  /* layout */
+  .grid { display: grid; grid-template-columns: 420px 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: linear-gradient(180deg, var(--card), var(--bg2)); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; letter-spacing: -.01em; }
+  .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .sticky { position: sticky; top: 20px; }
+  @media (max-width: 960px) { .sticky { position: static; } }
+
+  /* form */
+  .field { margin-bottom: 18px; }
+  .label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #c9ced8; margin-bottom: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .input {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 61, 87, .15); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.8); cursor: pointer; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .row { display: flex; gap: 8px; }
+
+  .combo { position: relative; }
+  .menu {
+    position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; max-height: 260px; overflow: auto;
+    background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 6px; display: none;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, .45);
+  }
+  .menu.open { display: block; }
+  .opt { padding: 9px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .opt:hover, .opt.active { background: rgba(255, 255, 255, .06); }
+  .opt small { color: var(--muted); white-space: nowrap; }
+  .opt .tags { display: flex; gap: 4px; }
+  .empty-opt { padding: 10px; color: var(--muted); font-size: 13px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 999px; font-size: 13px;
+    background: rgba(255, 255, 255, .06); border: 1px solid var(--line);
+  }
+  .chip.cgv { background: rgba(255, 77, 94, .12); border-color: rgba(255, 77, 94, .35); color: #ffc2c8; }
+  .chip.lotte { background: rgba(255, 154, 60, .12); border-color: rgba(255, 154, 60, .35); color: #ffd9b3; }
+  .chip.date { background: rgba(130, 160, 255, .1); border-color: rgba(130, 160, 255, .3); color: #cdd8ff; }
+  .chip.past { opacity: .4; text-decoration: line-through; }
+  .chip button { border: 0; background: rgba(0, 0, 0, .25); width: 18px; height: 18px; border-radius: 50%; cursor: pointer; font-size: 11px; line-height: 1; padding: 0; }
+  .chip button:hover { background: rgba(0, 0, 0, .5); }
+  .chip.static { padding-right: 10px; }
+
+  .tag { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 5px; letter-spacing: .02em; }
+  .tag.cgv { background: rgba(255, 77, 94, .18); color: var(--cgv); }
+  .tag.lotte { background: rgba(255, 154, 60, .18); color: var(--lotte); }
+
+  .form-actions { display: flex; gap: 8px; margin-top: 22px; }
+  .form-actions .btn { flex: 1; justify-content: center; padding: 12px; }
+
+  /* watch list */
+  .list-head { display: flex; align-items: end; justify-content: space-between; margin-bottom: 14px; }
+  .list-head h2 { margin: 0; font-size: 17px; }
+  .count { color: var(--muted); font-size: 13px; }
+  .watches { display: grid; gap: 14px; }
+  .watch {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 16px;
+    position: relative; overflow: hidden; transition: border-color .15s, transform .15s;
+  }
+  .watch:hover { border-color: #3a4150; }
+  .watch::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(var(--accent), var(--accent2)); }
+  .watch.off { opacity: .55; }
+  .watch.off::before { background: var(--line); }
+  .watch.editing { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 61, 87, .12); }
+  .watch-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .watch h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; word-break: keep-all; }
+  .watch-tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .meta-row { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; }
+  .meta-row .k { width: 64px; flex-shrink: 0; font-size: 12px; color: var(--muted); padding-top: 7px; font-weight: 600; }
+  .meta-row .chips { margin-top: 0; }
+  .status { margin-top: 14px; font-size: 13px; display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  .status.hit { color: var(--ok); }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 0 rgba(251, 191, 36, .6); animation: pulse 2s infinite; }
+  .status.hit .pulse { background: var(--ok); animation: none; }
+  .watch.off .pulse { animation: none; background: var(--muted); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 8px rgba(251, 191, 36, 0); } 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); } }
+
+  .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; cursor: pointer; }
+  .switch input { display: none; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 999px; transition: .2s; }
+  .switch span::after { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(16px); }
+
+  .empty {
+    text-align: center; padding: 50px 20px; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted);
+  }
+  .empty .big { font-size: 40px; margin-bottom: 10px; }
+
+  .log { margin-top: 26px; }
+  .log-item { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .log-item:last-child { border-bottom: 0; }
+  .log-item .when { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+  /* login */
+  .login {
+    position: fixed; inset: 0; display: grid; place-items: center; z-index: 50; padding: 20px;
+    background: radial-gradient(800px 400px at 50% 20%, rgba(255, 61, 87, .18), transparent 60%), var(--bg);
+  }
+  .login .card { width: 100%; max-width: 380px; text-align: center; padding: 34px 28px; }
+  .login .logo { margin: 0 auto 16px; width: 60px; height: 60px; font-size: 30px; border-radius: 18px; }
+  .login h2 { font-size: 20px; }
+  .login .btn { width: 100%; justify-content: center; padding: 12px; margin-top: 12px; }
+  .err { color: #ff8a98; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  /* toast */
+  .toasts { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: grid; gap: 8px; z-index: 60; width: min(92vw, 420px); }
+  .toast {
+    background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; font-size: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: up .25s ease; white-space: pre-line;
+  }
+  .toast.ok { border-color: rgba(52, 211, 153, .4); }
+  .toast.bad { border-color: rgba(255, 77, 94, .5); }
+  @keyframes up { from { opacity: 0; transform: translateY(10px); } }
+
+  .skeleton { height: 120px; border-radius: var(--radius); background: linear-gradient(90deg, var(--card) 0%, var(--card2) 50%, var(--card) 100%); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  .spin { width: 14px; height: 14px; border: 2px solid rgba(255, 255, 255, .3); border-top-color: #fff; border-radius: 50%; animation: rot .7s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
 <body>
-<p>MovieNotice — CGV / 롯데시네마 예매 오픈 알리미. 조회 엔드포인트: <code>/api/check</code> (인증 필요)</p>
+
+<!-- 로그인 -->
+<div class="login" id="login" hidden>
+  <form class="card" id="loginForm">
+    <div class="logo">🎬</div>
+    <h2>MovieNotice</h2>
+    <p class="sub">Vercel에 설정한 <b>CRON_SECRET</b> 값을 입력하세요.</p>
+    <input class="input" id="secret" type="password" placeholder="비밀번호" autocomplete="current-password" required>
+    <button class="btn primary" type="submit">입장하기</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <div class="brand">
+      <div class="logo">🎬</div>
+      <div>
+        <h1>MovieNotice</h1>
+        <p>CGV · 롯데시네마 예매가 열리면 바로 알려드려요</p>
+      </div>
+    </div>
+    <div class="actions">
+      <div class="channels" id="channels"></div>
+      <button class="btn" id="testBtn" title="설정된 채널로 테스트 알림 보내기">🔔 테스트 알림</button>
+      <button class="btn" id="checkBtn" title="지금 바로 예매 오픈 여부 확인">⚡ 지금 확인</button>
+      <button class="btn ghost" id="logoutBtn">로그아웃</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- 추가/수정 폼 -->
+    <section class="card sticky">
+      <h2 id="formTitle">새 알림 추가</h2>
+      <p class="sub" id="formSub">영화, 날짜, 극장을 고르면 예매가 열릴 때 알려드려요.</p>
+
+      <form id="watchForm" autocomplete="off">
+        <div class="field">
+          <div class="label">🎞️ 영화</div>
+          <div class="combo">
+            <input class="input" id="movieInput" placeholder="예: 어벤져스 둠스데이" required>
+            <div class="menu" id="movieMenu"></div>
+          </div>
+          <div class="hint">아직 예매 목록에 없는 영화도 제목을 직접 입력하면 돼요.</div>
+        </div>
+
+        <div class="field">
+          <div class="label">📅 상영 날짜</div>
+          <input class="input" id="dateInput" type="date">
+          <div class="chips" id="dateChips"></div>
+        </div>
+
+        <div class="field">
+          <div class="label"><span class="dot" style="background:var(--cgv)"></span>CGV 극장</div>
+          <div class="combo">
+            <input class="input" id="cgvInput" placeholder="극장 검색 (예: 용산)">
+            <div class="menu" id="cgvMenu"></div>
+          </div>
+          <div class="chips" id="cgvChips"></div>
+        </div>
+
+        <div class="field">
+          <div class="label"><span class="dot" style="background:var(--lotte)"></span>롯데시네마 극장</div>
+          <div class="combo">
+            <input class="input" id="lotteInput" placeholder="극장 검색 (예: 월드타워)">
+            <div class="menu" id="lotteMenu"></div>
+          </div>
+          <div class="chips" id="lotteChips"></div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn" type="button" id="cancelBtn" hidden>취소</button>
+          <button class="btn primary" type="submit" id="saveBtn">＋ 알림 추가</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 목록 -->
+    <section>
+      <div class="list-head">
+        <h2>내 알림</h2>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="watches" id="watches">
+        <div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+
+      <div class="card log" id="logCard" hidden>
+        <h2>최근 보낸 알림</h2>
+        <p class="sub">예매가 열려서 발송된 알림 기록이에요.</p>
+        <div id="logList"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s ?? '').toLowerCase().replace(/[\s\-_:;,.·'"‘’“”!?()[\]{}<>│|/\\~]/g, '');
+const todayIso = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+const fmtDate = (iso) => { const d = new Date(iso + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()} (${WEEK[d.getDay()]})`; };
+
+const state = {
+  secret: localStorage.getItem('mn_secret') || '',
+  watches: [],
+  log: [],
+  catalog: { cgv: { theaters: [], movies: [] }, lotte: { theaters: [], movies: [] } },
+  form: { id: null, dates: [], cgv: [], lotte: [] },
+};
+
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  $('#toasts').append(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    ...opts,
+    headers: { Authorization: `Bearer ${state.secret}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { logout(); throw new Error(data.error || '인증이 필요합니다.'); }
+  if (!res.ok) throw new Error(data.error || `요청 실패 (${res.status})`);
+  return data;
+}
+
+// ---------- 로그인 ----------
+function logout() {
+  localStorage.removeItem('mn_secret');
+  state.secret = '';
+  $('#app').hidden = true;
+  $('#login').hidden = false;
+  $('#secret').focus();
+}
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  state.secret = $('#secret').value.trim();
+  $('#loginErr').textContent = '';
+  try {
+    await loadWatches();
+    localStorage.setItem('mn_secret', state.secret);
+    showApp();
+  } catch (err) {
+    $('#loginErr').textContent = err.message;
+    $('#login').hidden = false;
+  }
+});
+$('#logoutBtn').onclick = logout;
+
+function showApp() {
+  $('#login').hidden = true;
+  $('#app').hidden = false;
+  loadCatalog();
+}
+
+// ---------- 데이터 ----------
+async function loadWatches() {
+  const data = await api('/api/watches');
+  state.watches = data.watches || [];
+  state.log = data.log || [];
+  renderChannels(data.channels || {});
+  renderWatches();
+  renderLog();
+}
+
+async function loadCatalog() {
+  try {
+    const c = await api('/api/catalog');
+    for (const chain of ['cgv', 'lotte']) {
+      state.catalog[chain].theaters = Array.isArray(c[chain].theaters) ? c[chain].theaters : [];
+      state.catalog[chain].movies = Array.isArray(c[chain].movies) ? c[chain].movies : [];
+      if (c[chain].theaters?.error) toast(`${chain.toUpperCase()} 극장 목록을 불러오지 못했어요: ${c[chain].theaters.error}`, 'bad');
+    }
+  } catch (err) {
+    toast(`극장/영화 목록 로딩 실패: ${err.message}`, 'bad');
+  }
+}
+
+async function persist(watches, okMsg) {
+  const data = await api('/api/watches', { method: 'PUT', body: JSON.stringify({ watches }) });
+  state.watches = data.watches;
+  renderWatches();
+  if (okMsg) toast(okMsg, 'ok');
+}
+
+// ---------- 렌더링 ----------
+function renderChannels(ch) {
+  const names = { ntfy: 'ntfy', telegram: '텔레그램', discord: '디스코드' };
+  $('#channels').innerHTML = Object.entries(names)
+    .map(([k, n]) => `<span class="ch ${ch[k] ? 'on' : ''}" title="${ch[k] ? '연결됨' : '환경변수 미설정'}">${ch[k] ? '●' : '○'} ${n}</span>`)
+    .join('');
+  if (!Object.values(ch).some(Boolean)) toast('알림 채널이 없어요. Vercel 환경변수에 NTFY_TOPIC 등을 설정하세요.', 'bad');
+}
+
+function hitsFor(w) {
+  return state.log.filter((l) => norm(l.movie).includes(norm(w.movie)) || norm(w.movie).includes(norm(l.movie)));
+}
+
+function renderWatches() {
+  const list = $('#watches');
+  const today = todayIso();
+  $('#count').textContent = state.watches.length ? `${state.watches.filter((w) => w.enabled !== false).length}개 감시 중` : '';
+  if (!state.watches.length) {
+    list.innerHTML = `<div class="empty"><div class="big">🍿</div>아직 등록한 알림이 없어요.<br>왼쪽에서 보고 싶은 영화를 추가해 보세요.</div>`;
+    return;
+  }
+  list.innerHTML = state.watches.map((w) => {
+    const hits = hitsFor(w);
+    const allPast = w.dates.every((d) => d < today);
+    const status = hits.length
+      ? `<div class="status hit"><span class="pulse"></span>예매 오픈 알림 ${hits.length}건 발송됨</div>`
+      : allPast
+        ? `<div class="status">모든 날짜가 지났어요</div>`
+        : `<div class="status"><span class="pulse"></span>${w.enabled === false ? '일시 중지됨' : '예매 오픈 대기 중'}</div>`;
+    const chips = (arr, cls) => arr.length ? arr.map((t) => `<span class="chip static ${cls}">${esc(t)}</span>`).join('') : `<span class="hint">—</span>`;
+    return `
+      <article class="watch ${w.enabled === false ? 'off' : ''} ${state.form.id === w.id ? 'editing' : ''}" data-id="${esc(w.id)}">
+        <div class="watch-top">
+          <h3>${esc(w.movie)}</h3>
+          <div class="watch-tools">
+            <label class="switch" title="알림 켜기/끄기"><input type="checkbox" data-act="toggle" ${w.enabled !== false ? 'checked' : ''}><span></span></label>
+            <button class="icon-btn" data-act="edit" title="수정">✎</button>
+            <button class="icon-btn" data-act="del" title="삭제">🗑</button>
+          </div>
+        </div>
+        <div class="meta-row"><div class="k">날짜</div><div class="chips">${w.dates.map((d) => `<span class="chip static date ${d < today ? 'past' : ''}">${fmtDate(d)}</span>`).join('')}</div></div>
+        <div class="meta-row"><div class="k">CGV</div><div class="chips">${chips(w.cgv || [], 'cgv')}</div></div>
+        <div class="meta-row"><div class="k">롯데</div><div class="chips">${chips(w.lotte || [], 'lotte')}</div></div>
+        ${status}
+      </article>`;
+  }).join('');
+}
+
+function renderLog() {
+  $('#logCard').hidden = !state.log.length;
+  $('#logList').innerHTML = state.log.slice(0, 15).map((l) => `
+    <div class="log-item">
+      <span class="tag ${l.chain === 'CGV' ? 'cgv' : 'lotte'}">${l.chain === 'CGV' ? 'CGV' : 'LOTTE'}</span>
+      <div><b>${esc(l.movie)}</b><br><small style="color:var(--muted)">${esc(l.theater)} · ${fmtDate(l.date)}</small></div>
+      <span class="when">${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+    </div>`).join('');
+}
+
+// ---------- 목록 동작 ----------
+$('#watches').addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn || btn.dataset.act === 'toggle') return;
+  const id = btn.closest('.watch').dataset.id;
+  const w = state.watches.find((x) => x.id === id);
+  if (btn.dataset.act === 'edit') startEdit(w);
+  if (btn.dataset.act === 'del') {
+    if (!confirm(`"${w.movie}" 알림을 삭제할까요?`)) return;
+    try {
+      if (state.form.id === id) resetForm();
+      await persist(state.watches.filter((x) => x.id !== id), '삭제했어요');
+    } catch (err) { toast(err.message, 'bad'); }
+  }
+});
+
+$('#watches').addEventListener('change', async (e) => {
+  if (e.target.dataset.act !== 'toggle') return;
+  const id = e.target.closest('.watch').dataset.id;
+  const watches = state.watches.map((x) => (x.id === id ? { ...x, enabled: e.target.checked } : x));
+  try { await persist(watches, e.target.checked ? '알림을 켰어요' : '알림을 잠시 껐어요'); }
+  catch (err) { toast(err.message, 'bad'); renderWatches(); }
+});
+
+// ---------- 폼 ----------
+function renderFormChips() {
+  const today = todayIso();
+  const chip = (label, cls, onRemove) => {
+    const el = document.createElement('span');
+    el.className = `chip ${cls}`;
+    el.innerHTML = `${esc(label)} <button type="button" aria-label="삭제">✕</button>`;
+    el.querySelector('button').onclick = onRemove;
+    return el;
+  };
+  const dates = $('#dateChips'); dates.innerHTML = '';
+  state.form.dates.forEach((d) => dates.append(chip(fmtDate(d), `date ${d < today ? 'past' : ''}`, () => { state.form.dates = state.form.dates.filter((x) => x !== d); renderFormChips(); })));
+  for (const chain of ['cgv', 'lotte']) {
+    const box = $(`#${chain}Chips`); box.innerHTML = '';
+    state.form[chain].forEach((t) => box.append(chip(t, chain, () => { state.form[chain] = state.form[chain].filter((x) => x !== t); renderFormChips(); })));
+  }
+}
+
+$('#dateInput').min = todayIso();
+$('#dateInput').addEventListener('change', (e) => {
+  const v = e.target.value;
+  if (v && !state.form.dates.includes(v)) { state.form.dates.push(v); state.form.dates.sort(); renderFormChips(); }
+  e.target.value = '';
+});
+
+function startEdit(w) {
+  state.form = { id: w.id, enabled: w.enabled, dates: [...w.dates], cgv: [...(w.cgv || [])], lotte: [...(w.lotte || [])] };
+  $('#movieInput').value = w.movie;
+  $('#formTitle').textContent = '알림 수정';
+  $('#formSub').textContent = '바꿀 내용을 고친 뒤 저장하세요.';
+  $('#saveBtn').textContent = '✓ 저장';
+  $('#cancelBtn').hidden = false;
+  renderFormChips();
+  renderWatches();
+  if (window.innerWidth < 960) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetForm() {
+  state.form = { id: null, dates: [], cgv: [], lotte: [] };
+  $('#watchForm').reset();
+  $('#formTitle').textContent = '새 알림 추가';
+  $('#formSub').textContent = '영화, 날짜, 극장을 고르면 예매가 열릴 때 알려드려요.';
+  $('#saveBtn').textContent = '＋ 알림 추가';
+  $('#cancelBtn').hidden = true;
+  renderFormChips();
+  renderWatches();
+}
+$('#cancelBtn').onclick = resetForm;
+
+$('#watchForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const movie = $('#movieInput').value.trim();
+  const f = state.form;
+  if (!movie) return toast('영화 제목을 입력하세요', 'bad');
+  if (!f.dates.length) return toast('상영 날짜를 하나 이상 고르세요', 'bad');
+  if (!f.cgv.length && !f.lotte.length) return toast('CGV 또는 롯데시네마 극장을 하나 이상 고르세요', 'bad');
+
+  const item = { id: f.id || undefined, enabled: f.enabled !== false, movie, dates: f.dates, cgv: f.cgv, lotte: f.lotte };
+  const watches = f.id ? state.watches.map((w) => (w.id === f.id ? item : w)) : [...state.watches, item];
+  const btn = $('#saveBtn'); btn.disabled = true;
+  try {
+    await persist(watches, f.id ? '수정했어요' : `"${movie}" 알림을 추가했어요 🎉`);
+    resetForm();
+  } catch (err) { toast(err.message, 'bad'); }
+  finally { btn.disabled = false; }
+});
+
+// ---------- 자동완성 ----------
+function combo(input, menu, getItems, renderItem, onPick) {
+  let items = [], active = -1;
+  const close = () => { menu.classList.remove('open'); active = -1; };
+  const draw = () => {
+    items = getItems(input.value).slice(0, 40);
+    menu.innerHTML = items.length
+      ? items.map((it, i) => `<div class="opt ${i === active ? 'active' : ''}" data-i="${i}">${renderItem(it)}</div>`).join('')
+      : `<div class="empty-opt">${input.value ? '검색 결과가 없어요' : '목록을 불러오는 중…'}</div>`;
+    menu.classList.add('open');
+  };
+  input.addEventListener('focus', draw);
+  input.addEventListener('input', () => { active = -1; draw(); });
+  input.addEventListener('blur', () => setTimeout(close, 150));
+  input.addEventListener('keydown', (e) => {
+    if (!menu.classList.contains('open')) return;
+    if (e.key === 'ArrowDown') { active = Math.min(active + 1, items.length - 1); draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { active = Math.max(active - 1, 0); draw(); e.preventDefault(); }
+    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(items[active]); }
+    else if (e.key === 'Escape') close();
+  });
+  menu.addEventListener('mousedown', (e) => {
+    const opt = e.target.closest('.opt');
+    if (opt) { e.preventDefault(); pick(items[+opt.dataset.i]); }
+  });
+  function pick(it) { onPick(it); close(); }
+}
+
+// 영화: 두 극장 목록을 합쳐서 보여줌
+function mergedMovies() {
+  const map = new Map();
+  for (const chain of ['cgv', 'lotte']) {
+    for (const m of state.catalog[chain].movies) {
+      const key = norm(m.name);
+      if (!map.has(key)) map.set(key, { name: m.name, chains: new Set() });
+      map.get(key).chains.add(chain);
+    }
+  }
+  return [...map.values()];
+}
+combo($('#movieInput'), $('#movieMenu'),
+  (q) => mergedMovies().filter((m) => !q || norm(m.name).includes(norm(q))),
+  (m) => `<span>${esc(m.name)}</span><span class="tags">${[...m.chains].map((c) => `<span class="tag ${c}">${c === 'cgv' ? 'CGV' : 'LOTTE'}</span>`).join('')}</span>`,
+  (m) => { $('#movieInput').value = m.name; });
+
+for (const chain of ['cgv', 'lotte']) {
+  combo($(`#${chain}Input`), $(`#${chain}Menu`),
+    (q) => state.catalog[chain].theaters.filter((t) => !state.form[chain].includes(t.name) && (!q || norm(t.name).includes(norm(q)) || norm(t.region).includes(norm(q)))),
+    (t) => `<span>${esc(t.name)}</span><small>${esc(t.region)}</small>`,
+    (t) => { state.form[chain].push(t.name); $(`#${chain}Input`).value = ''; renderFormChips(); });
+}
+
+// ---------- 상단 버튼 ----------
+async function withSpinner(btn, label, fn) {
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spin"></span> ${label}`;
+  try { await fn(); } catch (err) { toast(err.message, 'bad'); }
+  finally { btn.disabled = false; btn.innerHTML = orig; }
+}
+
+$('#testBtn').onclick = () => withSpinner($('#testBtn'), '보내는 중', async () => {
+  const r = await api('/api/test-notify', { method: 'POST' });
+  toast(`테스트 알림을 ${r.sent}개 채널로 보냈어요 🔔`, 'ok');
+});
+
+$('#checkBtn').onclick = () => withSpinner($('#checkBtn'), '확인 중', async () => {
+  const r = await api('/api/check');
+  if (r.notified.length) toast(`🎉 예매 오픈 ${r.notified.length}건! 알림을 보냈어요.\n` + r.notified.map((n) => `· ${n.movie} — ${n.theater} ${fmtDate(n.date)}`).join('\n'), 'ok');
+  else toast('새로 열린 예매가 아직 없어요');
+  if (r.errors.length) toast('일부 조회 실패:\n' + r.errors.map((e) => `· ${e.chain} ${e.movie}: ${e.error}`).join('\n'), 'bad');
+  await loadWatches();
+});
+
+// ---------- 시작 ----------
+(async () => {
+  if (!state.secret) return logout();
+  try { await loadWatches(); showApp(); }
+  catch (err) { logout(); $('#loginErr').textContent = err.message; }
+})();
+</script>
 </body>
 </html>

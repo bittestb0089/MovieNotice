@@ -66,7 +66,7 @@ start "MovieNotice" /min cmd /c "npm start >> notice.log 2>&1"
 
 GitHub `main`에 push하면 Vercel이 자동으로 배포합니다. 서버에서는 `/api/check`가 한 번 호출될 때마다 한 번 조회합니다.
 
-1. **감시할 영화**는 [watches.json](watches.json)에 적고 commit/push 하세요 (`config.json`의 `watches`와 같은 형식).
+1. **감시할 영화**는 배포된 사이트(`https://<내프로젝트>.vercel.app`)에 `CRON_SECRET`으로 로그인해서 추가·수정·삭제하세요. 설정은 Redis에 저장되므로 다시 배포할 필요가 없습니다. 사이트에서 한 번도 저장하지 않았다면 [watches.json](watches.json)을 기본값으로 씁니다.
 2. **Redis 연결**: Vercel 프로젝트 → Storage → **Upstash Redis** 생성 후 이 프로젝트에 연결하세요. 이미 보낸 알림을 기록해 중복 알림을 막습니다. 환경변수는 자동으로 들어갑니다.
 3. **환경변수** (Settings → Environment Variables):
 

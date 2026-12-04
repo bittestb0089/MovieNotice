@@ -24,8 +24,11 @@ export function matchByName(items, query, getName) {
 /** "2026-12-24" | "20261224" | "2026.12.24" -> "2026-12-24" */
 export function toIsoDate(d) {
   const digits = String(d).replace(/\D/g, '');
-  if (digits.length !== 8) throw new Error(`날짜 형식이 올바르지 않습니다: ${d} (예: 2026-12-24)`);
-  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+  const iso = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+  const parsed = new Date(`${iso}T00:00:00Z`);
+  const valid = digits.length === 8 && !isNaN(parsed) && parsed.toISOString().slice(0, 10) === iso;
+  if (!valid) throw new Error(`날짜 형식이 올바르지 않습니다: ${d} (예: 2026-12-24)`);
+  return iso;
 }
 
 export const compactDate = (iso) => iso.replace(/-/g, '');

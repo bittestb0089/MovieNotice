@@ -7,8 +7,8 @@ import { log, toIsoDate, todayIso } from './util.js';
 export const CHAINS = { cgv, lotte };
 
 /** watches 배열 검증 + 날짜 정규화 */
-export function validateWatches(watches) {
-  if (!Array.isArray(watches) || !watches.length) throw new Error('watches 가 비어 있습니다.');
+export function validateWatches(watches, { allowEmpty = false } = {}) {
+  if (!Array.isArray(watches) || (!allowEmpty && !watches.length)) throw new Error('watches 가 비어 있습니다.');
   return watches.map((w) => {
     if (!w.movie) throw new Error('watches 항목에 movie 가 필요합니다.');
     if (!Array.isArray(w.dates) || !w.dates.length) throw new Error(`"${w.movie}": dates 가 필요합니다.`);
@@ -38,6 +38,7 @@ export async function checkOnce(cfg, store) {
   const errors = [];
 
   for (const watch of cfg.watches) {
+    if (watch.enabled === false) continue;
     const active = { ...watch, dates: watch.dates.filter((d) => d >= today) };
     if (!active.dates.length) continue; // 지난 날짜만 남은 항목은 건너뜀
 
@@ -57,7 +58,7 @@ export async function checkOnce(cfg, store) {
         const body = formatBody(hit);
         log(`🎉 ${title}\n${body}`);
         const sent = await notifyAll(cfg.notify, title, body, hit.url);
-        if (sent > 0) await store.mark(hit.key);
+        if (sent > 0) await store.mark(hit.key, hit);
         notified.push({ key: hit.key, movie: hit.movie, theater: hit.theater, date: hit.date, sent });
       }
     }
