@@ -476,6 +476,7 @@ function toast(msg, type = '') {
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
+    cache: 'no-store',
     ...opts,
     headers: { Authorization: `Bearer ${state.secret}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
   });

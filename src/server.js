@@ -16,6 +16,8 @@ export function authorized(req) {
 /** 인증 + 에러 처리를 감싼 핸들러 */
 export function withAuth(fn) {
   return async (req, res) => {
+    // 로그인해야 보이는 데이터라 브라우저/CDN 어디에도 저장하지 않음 (→ 304 대신 항상 200)
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     if (!authorized(req)) return res.status(401).json({ error: '비밀번호(CRON_SECRET)가 올바르지 않습니다.' });
     try {
       await fn(req, res);
